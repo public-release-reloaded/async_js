@@ -87,7 +87,7 @@ let request
          let res =
            if req##.status >= 200 && req##.status < 300
            then (
-             let%bind.Or_error content : resp Or_error.t =
+             let%bind.Or_error content =
                let get_text_contents_or_error () =
                  Opt.case
                    req##.responseText
@@ -107,13 +107,15 @@ let request
                    Result.return
                in
                let open Response_type in
-               match response_type with
-               | ArrayBuffer -> Ok (File.CoerceTo.arrayBuffer req##.response)
-               | Blob -> Ok (File.CoerceTo.blob req##.response)
-               | Document -> Ok (File.CoerceTo.document req##.response)
-               | JSON -> Ok (File.CoerceTo.json req##.response)
-               | Text -> get_text_contents_or_error ()
-               | Default -> Or_error.map (get_text_contents_or_error ()) ~f:Js.to_string
+               let get_content : type r. r t -> r Or_error.t = function
+                 | ArrayBuffer -> Ok (File.CoerceTo.arrayBuffer req##.response)
+                 | Blob -> Ok (File.CoerceTo.blob req##.response)
+                 | Document -> Ok (File.CoerceTo.document req##.response)
+                 | JSON -> Ok (File.CoerceTo.json req##.response)
+                 | Text -> get_text_contents_or_error ()
+                 | Default -> Or_error.map (get_text_contents_or_error ()) ~f:Js.to_string
+               in
+               get_content response_type
              in
              let get_header s =
                Opt.case
